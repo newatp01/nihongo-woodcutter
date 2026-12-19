@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f9e8f">
+<title>니혼고 나무꾼</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f6f4ee; --card:#fff; --ink:#26323a; --muted:#7a8790;
+  --pri:#2f9e8f; --pri-d:#237a6e; --acc:#ff8a3d; --acc-d:#d96a22;
+  --bad:#e5484d; --good:#3fb950; --line:#e4e0d6;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:system-ui,-apple-system,"Noto Sans KR","Noto Sans JP","Apple SD Gothic Neo",sans-serif}
+body{display:flex;flex-direction:column;max-width:520px;margin:0 auto;min-height:100%}
+button{font:inherit;cursor:pointer;border:0}
+.hidden{display:none!important}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px 4px;font-weight:700}
+.top .stat{display:flex;align-items:center;gap:4px;background:#fff;border:2px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px}
+.top .grow{flex:1}
+.iconbtn{background:#fff;border:2px solid var(--line);border-radius:12px;padding:4px 10px;font-size:15px;font-weight:700;color:var(--muted)}
+
+/* scene */
+#sceneWrap{flex-shrink:0;position:relative;margin:6px 12px 0;border-radius:20px;overflow:hidden;border:2px solid var(--line);background:linear-gradient(#bfe4f5,#eaf6ee 82%,#8fc46f 82%);transition:height .3s}
+#scene{display:block;width:100%;height:100%}
+#sceneWrap.big{height:min(62vw,300px)}
+#sceneWrap.small{height:min(36vw,170px)}
+.timer{display:flex;align-items:center;gap:10px;margin:8px 14px 0;font-weight:700;font-size:14px}
+.bar{flex:1;height:12px;background:#e7e3d9;border-radius:999px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),#ffb347);border-radius:999px;transition:width .5s}
+.timer .t{font-variant-numeric:tabular-nums;min-width:92px;text-align:right;color:var(--muted)}
+
+main{flex:1;padding:10px 14px 24px}
+
+/* big buttons */
+.btn{display:block;width:100%;padding:14px;border-radius:16px;font-weight:800;font-size:17px;color:#fff;background:var(--pri);box-shadow:0 4px 0 var(--pri-d);margin-top:10px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--pri-d)}
+.btn.orange{background:var(--acc);box-shadow:0 4px 0 var(--acc-d)}
+.btn.ghost{background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--line);border:2px solid var(--line)}
+.btn:disabled{background:#cfd6d9;box-shadow:0 4px 0 #b5bec2;color:#fff}
+
+/* lesson path */
+.path{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:12px}
+.unitTitle{align-self:stretch;margin:14px 0 4px;padding:10px 14px;border-radius:14px;background:var(--pri);color:#fff;font-weight:800}
+.unitTitle small{display:block;font-weight:600;opacity:.85}
+.node{display:flex;flex-direction:column;align-items:center;width:120px}
+.node button{width:72px;height:66px;border-radius:50%;font-size:26px;font-weight:800;color:#fff;background:var(--pri);box-shadow:0 6px 0 var(--pri-d)}
+.node.done button{background:#f2b705;box-shadow:0 6px 0 #c08f00}
+.node.locked button{background:#d8dcdc;box-shadow:0 6px 0 #b8bebe;color:#9aa3a3}
+.node.next button{animation:pulse 1.6s infinite}
+.node span{font-size:12px;font-weight:700;margin-top:8px;color:var(--muted);text-align:center}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+
+/* lesson */
+.lhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.lhead .bar>i{background:linear-gradient(90deg,var(--pri),#57c8b6)}
+.x{font-size:22px;background:none;color:var(--muted);padding:0 4px}
+.prompt{font-weight:800;font-size:18px;margin:6px 0 12px}
+.bigchar{font-size:96px;font-weight:700;text-align:center;line-height:1.1;margin:6px 0}
+.hint{text-align:center;color:var(--muted);font-weight:600}
+.hint b{color:var(--ink);font-size:22px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;margin-bottom:10px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px 8px;font-size:22px;font-weight:800;box-shadow:0 4px 0 var(--line);color:var(--ink)}
+.choice small{display:block;font-size:13px;color:var(--muted);font-weight:600}
+.choice.ok{border-color:var(--good);background:#e9f9ec;box-shadow:0 4px 0 var(--good)}
+.choice.no{border-color:var(--bad);background:#fdecec;box-shadow:0 4px 0 var(--bad)}
+.choice.jp{font-size:40px}
+.row{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+.pill{background:#fff;border:2px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:800;font-size:16px;box-shadow:0 3px 0 var(--line);color:var(--ink)}
+.pill.mic{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 3px 0 var(--acc-d)}
+.pill.mic.rec{animation:pulse .9s infinite;background:var(--bad);border-color:var(--bad);box-shadow:0 3px 0 #a92f33}
+.speakline{display:flex;align-items:baseline;justify-content:center;gap:8px}
+.speakline .w{font-size:44px;font-weight:700}
+.score{font-size:13px;font-weight:800;padding:2px 7px;border-radius:999px;background:#eef1f2;color:var(--muted);min-width:42px;text-align:center}
+.score.hi{background:#e3f7e7;color:#24893a}.score.mid{background:#fff3df;color:#b56a00}.score.lo{background:#fde8e8;color:#b8262b}
+.heard{text-align:center;font-size:13px;color:var(--muted);min-height:18px;margin-top:6px}
+.sign{display:inline-block;background:#1f6f43;color:#fff;border:4px solid #fff;outline:3px solid #1f6f43;border-radius:8px;padding:10px 22px;font-size:54px;font-weight:800;letter-spacing:4px}
+.sign.red{background:#c0392b;outline-color:#c0392b}
+.sign.blue{background:#1d4e89;outline-color:#1d4e89}
+.feedback{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;padding:14px 16px 20px;border-radius:20px 20px 0 0;font-weight:800;transform:translateY(110%);transition:transform .25s}
+.feedback.show{transform:none}
+.feedback.good{background:#dff6e3;color:#1e7a33}
+.feedback.bad{background:#fde3e3;color:#b8262b}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.flip{min-height:220px;display:flex;flex-direction:column;justify-content:center}
+.muted{color:var(--muted);font-size:14px;text-align:center}
+.center{text-align:center}
+
+/* overlay */
+#overlay{position:fixed;inset:0;background:rgba(20,30,35,.45);display:flex;align-items:center;justify-content:center;z-index:9;padding:20px}
+#overlay .card{max-width:360px;text-align:center}
+#overlay h2{margin:4px 0 6px}
+
+/* ===== scene animation ===== */
+#scene .tf{transform-box:view-box}
+#treeFall{transform-origin:229px 214px;transition:transform 1.4s cubic-bezier(.55,0,.9,.6)}
+#hero .arm{transform-box:view-box;transform-origin:176px 174px}
+#hero .arm.chop{animation:chop .45s ease-in-out}
+@keyframes chop{0%{transform:rotate(0)}40%{transform:rotate(-70deg)}70%{transform:rotate(6deg)}100%{transform:rotate(0)}}
+#trunkShake.hit{animation:tshake .25s}
+@keyframes tshake{30%{transform:translateX(2px)}70%{transform:translateX(-1px)}}
+.chip{transform-box:view-box;animation:chip .7s ease-out forwards}
+@keyframes chip{to{transform:translate(var(--dx),var(--dy)) rotate(260deg);opacity:0}}
+#fire{transform-box:view-box;transform-origin:194px 46px;animation:aim 2.6s ease-in-out infinite}
+@keyframes aim{0%,100%{transform:rotate(-28deg)}50%{transform:rotate(38deg)}}
+#fire .flame{transform-box:fill-box;transform-origin:right center;animation:flick .18s infinite alternate}
+@keyframes flick{from{transform:scaleX(.85) scaleY(.9)}to{transform:scaleX(1.05) scaleY(1.1)}}
+.wing{transform-box:fill-box;transform-origin:center bottom;animation:flap .3s infinite alternate}
+@keyframes flap{from{transform:scaleY(1)}to{transform:scaleY(-.7)}}
+#monster .mbob{transform-box:view-box;animation:mbob 1.8s ease-in-out infinite}
+@keyframes mbob{50%{transform:translateY(-3px)}}
+#monster .dead{opacity:0}
+.happybird{opacity:0}
+
+#scene.win #fire,#scene.win .orbit{opacity:0;transition:opacity .2s}
+#scene.win #treeFall{transform:rotate(80deg)}
+#scene.win #monsterFall{animation:mfall 1.5s .25s cubic-bezier(.5,0,1,.6) forwards}
+@keyframes mfall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(70px,166px) rotate(190deg)}}
+#monsterFall{transform-box:view-box;transform-origin:214px 34px}
+#scene.win #monster .alive{opacity:0;transition:opacity 0s 1.7s}
+#scene.win #monster .dead{opacity:1;transition:opacity 0s 1.7s}
+#scene.win #monster .mbob{animation:none}
+#scene.win #boom{animation:boom .6s 1.7s both}
+@keyframes boom{0%{opacity:0;transform:scale(.3)}40%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(1.5)}}
+#boom{opacity:0;transform-box:fill-box;transform-origin:center}
+#scene.win .happybird{animation:flyin 1.6s var(--d) ease-out forwards}
+@keyframes flyin{0%{opacity:0;transform:translate(var(--sx),var(--sy)) scale(.6)}15%{opacity:1}100%{opacity:1;transform:translate(var(--tx),var(--ty)) scale(1)}}
+#scene.win .happybird .hb{animation:hbob 1s var(--d) ease-in-out infinite}
+@keyframes hbob{50%{transform:translateY(-4px)}}
+.hb{transform-box:fill-box}
+#scene.win #hero .arm{transform:rotate(-120deg);transition:transform .4s 2s}
+#scene.win .heart{animation:heart 2.4s 2.6s ease-out infinite}
+.heart{opacity:0;transform-box:fill-box}
+@keyframes heart{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+#scene.instant *{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:0s!important;transition-delay:0s!important}
+#scene.instant .happybird .hb,#scene.instant .wing{animation-duration:1s!important}
+</style>
+</head>
+<body>
+
+<div class="top" id="topbar">
+  <div class="stat" title="연속 학습일">🔥 <span id="streak">0</span></div>
+  <div class="stat" title="경험치">⭐ <span id="xp">0</span></div>
+  <div class="grow"></div>
+  <button class="iconbtn" id="homeBtn">🏠 홈</button>
+</div>
+
+<div id="sceneWrap" class="big">
+<svg id="scene" viewBox="0 0 360 250" preserveAspectRatio="xMidYMax slice" aria-label="나무 베기 진도">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe4f5"/><stop offset="1" stop-color="#eaf6ee"/></linearGradient>
+    <linearGradient id="fireG" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#fff2a8"/><stop offset=".35" stop-color="#ffb020"/><stop offset="1" stop-color="#ff4a1c" stop-opacity=".2"/></linearGradient>
+    <g id="birdShape">
+      <ellipse cx="0" cy="0" rx="8" ry="6" fill="#ffd34d"/>
+      <path class="wing" d="M-3,-1 Q2,-11 7,-2 Z" fill="#f5b800"/>
+      <circle cx="5" cy="-2" r="1.3" fill="#222"/>
+      <path d="M8,0 L12,1 L8,2 Z" fill="#ff8a3d"/>
+    </g>
+  </defs>
+  <rect width="360" height="250" fill="url(#sky)"/>
+  <circle cx="320" cy="34" r="16" fill="#fff3b0"/>
+  <path d="M0,200 Q60,170 120,195 T250,190 T360,185 V250 H0Z" fill="#b9dca0"/>
+  <rect y="226" width="360" height="24" fill="#8fc46f"/>
+  <ellipse cx="229" cy="226" rx="30" ry="5" fill="#6e9f52"/>
+
+  <!-- tree -->
+  <g id="treeFall" class="tf">
+    <g id="trunkShake" class="tf">
+      <rect x="214" y="58" width="30" height="170" rx="4" fill="#8a5a33"/>
+      <path d="M220,80 v40 M236,120 v50 M224,150 v40" stroke="#6e4524" stroke-width="2" fill="none"/>
+      <polygon id="notch" points="214,206 214,214 214,222" fill="#f3d7a1" stroke="#6e4524" stroke-width="1.2"/>
+      <circle cx="229" cy="56" r="36" fill="#3f8f3f"/>
+      <circle cx="200" cy="70" r="24" fill="#4aa14a"/>
+      <circle cx="258" cy="70" r="24" fill="#4aa14a"/>
+      <circle cx="229" cy="34" r="22" fill="#56b356"/>
+    </g>
+  </g>
+  <g id="chips"></g>
+
+  <!-- monster -->
+  <g id="monsterFall" class="tf">
+   <g id="monster">
+    <g class="mbob">
+      <path d="M196,24 Q182,8 192,6 Q196,14 202,18Z" fill="#4b2a78"/>
+      <path d="M232,24 Q246,8 236,6 Q232,14 226,18Z" fill="#4b2a78"/>
+      <path d="M190,36 Q170,22 176,44Z" fill="#8559c4"/>
+      <path d="M238,36 Q258,22 252,44Z" fill="#8559c4"/>
+      <ellipse cx="214" cy="38" rx="26" ry="21" fill="#6b3fa0"/>
+      <ellipse cx="214" cy="46" rx="15" ry="10" fill="#9b78cf"/>
+      <g class="alive">
+        <circle cx="205" cy="32" r="6" fill="#fff"/><circle cx="223" cy="32" r="6" fill="#fff"/>
+        <circle cx="203" cy="33" r="2.6" fill="#d11"/><circle cx="221" cy="33" r="2.6" fill="#d11"/>
+        <path d="M198,24 L210,28 M230,24 L218,28" stroke="#2a1440" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M197,44 Q205,50 214,45" stroke="#2a1440" stroke-width="2" fill="#2a1440"/>
+        <path d="M200,45 l2,4 l2,-3 M207,47 l2,3 l1.5,-3" fill="#fff"/>
+      </g>
+      <g class="dead" stroke="#2a1440" stroke-width="2.2" stroke-linecap="round">
+        <path d="M201,28 l8,8 M209,28 l-8,8 M219,28 l8,8 M227,28 l-8,8"/>
+        <path d="M204,46 Q214,40 224,46" fill="none"/>
+        <path d="M216,46 q2,7 5,0" fill="#ff7aa2" stroke="none"/>
+      </g>
+    </g>
+   </g>
+   <g id="boom"><circle cx="214" cy="38" r="22" fill="#ffd24d" opacity=".8"/><text x="214" y="45" font-size="20" text-anchor="middle">💥</text></g>
+  </g>
+
+  <!-- fire -->
+  <g id="fire">
+    <path class="flame" d="M194,46 Q160,30 112,40 Q140,46 120,56 Q160,58 194,46Z" fill="url(#fireG)"/>
+    <circle cx="118" cy="46" r="5" fill="#9aa" opacity=".35"/>
+  </g>
+
+  <!-- orbiting birds -->
+  <g class="orbit">
+    <use href="#birdShape"><animateMotion dur="6s" repeatCount="indefinite" rotate="0" path="M110,60 C110,0 330,0 330,60 C330,110 110,110 110,60Z"/></use>
+    <use href="#birdShape"><animateMotion dur="7.5s" begin="-3s" repeatCount="indefinite" path="M90,90 C90,30 350,20 340,90 C330,140 90,140 90,90Z"/></use>
+    <use href="#birdShape"><animateMotion dur="5s" begin="-1s" repeatCount="indefinite" path="M130,30 C140,-10 310,-10 310,40 C300,80 130,80 130,30Z"/></use>
+    <use href="#birdShape"><animateMotion dur="8s" begin="-5s" repeatCount="indefinite" path="M70,70 C80,10 300,0 350,50 C340,120 60,120 70,70Z"/></use>
+  </g>
+
+  <!-- hero (user) -->
+  <g id="hero">
+    <ellipse cx="164" cy="227" rx="22" ry="4" fill="#6e9f52"/>
+    <rect x="152" y="196" width="10" height="30" rx="4" fill="#3c4f63"/>
+    <rect x="166" y="196" width="10" height="30" rx="4" fill="#3c4f63"/>
+    <path d="M148,170 Q164,162 180,170 L183,200 L145,200 Z" fill="#fdfdfb" stroke="#d9d6cf" stroke-width="1.2"/>
+    <path d="M158,166 Q164,172 170,166" stroke="#d9d6cf" fill="none" stroke-width="1.2"/>
+    <rect x="159" y="158" width="10" height="9" fill="#e9b58a"/>
+    <circle cx="146" cy="146" r="4.5" fill="#efbf94"/><circle cx="182" cy="146" r="4.5" fill="#efbf94"/>
+    <ellipse cx="164" cy="146" rx="17.5" ry="20" fill="#f3c9a0"/>
+    <path d="M146,140 Q143,120 156,121 L157,114 L162,120 L167,113 L170,120 L176,116 L176,123 Q186,126 182,141 Q178,130 170,130 Q160,128 154,131 Q148,134 146,140Z" fill="#3a271b"/>
+    <path d="M152,137 q5,-3 9,0 M167,137 q5,-3 9,0" stroke="#3a271b" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M153,144 q4,-4 8,0 M167,144 q4,-4 8,0" stroke="#3a271b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <path d="M150,145 l-2,1.5 M178,145 l2,1.5" stroke="#c9916b" stroke-width="1"/>
+    <path d="M164,145 q-2,6 0,7" stroke="#c9916b" stroke-width="1.4" fill="none"/>
+    <path d="M154,154 Q164,168 174,154 Q164,157 154,154Z" fill="#9c2f35"/>
+    <path d="M155.5,154.6 Q164,157.6 172.5,154.6 Q164,160.5 155.5,154.6Z" fill="#fff"/>
+    <circle cx="153" cy="152" r="2.6" fill="#f2a58a" opacity=".5"/><circle cx="175" cy="152" r="2.6" fill="#f2a58a" opacity=".5"/>
+    <g class="arm">
+      <path d="M176,174 L196,186" stroke="#f3c9a0" stroke-width="7" stroke-linecap="round"/>
+      <path d="M174,172 L182,177" stroke="#fdfdfb" stroke-width="9" stroke-linecap="round"/>
+      <path d="M193,176 L208,212" stroke="#8b5a2b" stroke-width="4" stroke-linecap="round"/>
+      <path d="M204,204 L216,204 L218,214 L208,218 Z" fill="#9fb1bd" stroke="#5d6d78" stroke-width="1"/>
+      <circle cx="196" cy="186" r="4" fill="#f3c9a0"/>
+    </g>
+    <text class="heart" x="150" y="112" font-size="14">💛</text>
+    <text class="heart" x="172" y="106" font-size="12" style="animation-delay:3.2s">💛</text>
+  </g>
+
+  <!-- happy birds after win -->
+  <g>
+    <g class="happybird" style="--sx:120px;--sy:-110px;--tx:0px;--ty:0px;--d:1.9s"><g class="hb"><g transform="translate(132,128)"><use href="#birdShape"/><path d="M2,2 q3,3 6,0" stroke="#7a4a00" fill="none" stroke-width="1"/><circle cx="2" cy="1" r="1.4" fill="#ff9aa2"/></g></g></g>
+    <g class="happybird" style="--sx:90px;--sy:-120px;--tx:0px;--ty:0px;--d:2.1s"><g class="hb"><g transform="translate(150,112)"><use href="#birdShape"/><path d="M2,2 q3,3 6,0" stroke="#7a4a00" fill="none" stroke-width="1"/><circle cx="2" cy="1" r="1.4" fill="#ff9aa2"/></g></g></g>
+    <g class="happybird" style="--sx:60px;--sy:-110px;--tx:0px;--ty:0px;--d:2.3s"><g class="hb"><g transform="translate(192,120) scale(-1,1)"><use href="#birdShape"/><path d="M2,2 q3,3 6,0" stroke="#7a4a00" fill="none" stroke-width="1"/><circle cx="2" cy="1" r="1.4" fill="#ff9aa2"/></g></g></g>
+    <g class="happybird" style="--sx:40px;--sy:-100px;--tx:0px;--ty:0px;--d:2.5s"><g class="hb"><g transform="translate(204,140) scale(-1,1)"><use href="#birdShape"/><path d="M2,2 q3,3 6,0" stroke="#7a4a00" fill="none" stroke-width="1"/><circle cx="2" cy="1" r="1.4" fill="#ff9aa2"/></g></g></g>
+  </g>
+</svg>
+</div>
+
+<div class="timer"><span>🪓 오늘</span><div class="bar"><i id="dayBar"></i></div><span class="t" id="dayTime">0:00 / 20:00</span></div>
+
+<main id="main"></main>
+<div class="feedback" id="feedback"></div>
+<div id="overlay" class="hidden"></div>
+
+<script>
+"use strict";
+/* ================= data ================= */
+const HIRA="あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん";
+const KATA="アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン";
+const ROMA="a i u e o ka ki ku ke ko sa shi su se so ta chi tsu te to na ni nu ne no ha hi fu he ho ma mi mu me mo ya yu yo ra ri ru re ro wa wo n".split(" ");
+const KO="아 이 우 에 오 카 키 쿠 케 코 사 시 스 세 소 타 치 츠 테 토 나 니 누 네 노 하 히 후 헤 호 마 미 무 메 모 야 유 요 라 리 루 레 로 와 오 응".split(" ");
+const kana={};
+[...HIRA].forEach((c,i)=>kana[c]={id:"k:"+c,jp:c,read:c,ro:ROMA[i],ko:KO[i],script:"h"});
+[...KATA].forEach((c,i)=>kana[c]={id:"k:"+c,jp:c,read:HIRA[i],ro:ROMA[i],ko:KO[i],script:"k"});
+const W=(jp,read,ko,mean,kanji)=>({id:"w:"+jp,jp,read,ko,mean,kanji,forms:[jp,read,kanji].filter(Boolean)});
+const S=(jp,read,ko,mean,color)=>({id:"s:"+jp,jp,read,ko,mean,color,forms:[jp,read],sign:true});
+const range=(s,a,b)=>[...s].slice(a,b).map(c=>kana[c]);
+
+const UNITS=[
+ {title:"1단원 · 히라가나",sub:"일본어의 기본 글자. 메뉴·간판에 가장 많이 나와요",lessons:[
+  {id:"h1",icon:"あ",title:"あ행 · か행",chars:range(HIRA,0,10),words:[W("あい","あい","아이","사랑","愛"),W("かお","かお","카오","얼굴","顔"),W("いえ","いえ","이에","집","家"),W("あかい","あかい","아카이","빨갛다","赤い")]},
+  {id:"h2",icon:"さ",title:"さ행 · た행",chars:range(HIRA,10,20),words:[W("すし","すし","스시","초밥","寿司"),W("いす","いす","이스","의자","椅子"),W("たかい","たかい","타카이","비싸다/높다","高い"),W("ちかてつ","ちかてつ","치카테츠","지하철","地下鉄")]},
+  {id:"h3",icon:"な",title:"な행 · は행",chars:range(HIRA,20,30),words:[W("ねこ","ねこ","네코","고양이","猫"),W("はし","はし","하시","젓가락","箸"),W("ひと","ひと","히토","사람","人"),W("さかな","さかな","사카나","생선","魚")]},
+  {id:"h4",icon:"ま",title:"ま행 · や행",chars:range(HIRA,30,38),words:[W("みせ","みせ","미세","가게","店"),W("やま","やま","야마","산","山"),W("ゆき","ゆき","유키","눈(雪)","雪"),W("もしもし","もしもし","모시모시","여보세요")]},
+  {id:"h5",icon:"ら",title:"ら행 · わ · ん",chars:range(HIRA,38,46),words:[W("くるま","くるま","쿠루마","자동차","車"),W("さくら","さくら","사쿠라","벚꽃","桜"),W("わたし","わたし","와타시","나","私"),W("すみません","すみません","스미마센","실례합니다/죄송합니다")]}
+ ]},
+ {title:"2단원 · 가타카나",sub:"외래어 글자. 렌터카·골프·메뉴에 필수",lessons:[
+  {id:"k1",icon:"ア",title:"ア행 · カ행",chars:range(KATA,0,10),words:[W("ココア","ここあ","코코아","코코아"),W("ケーキ","けーき","케-키","케이크"),W("カード","かーど","카-도","카드")]},
+  {id:"k2",icon:"サ",title:"サ행 · タ행",chars:range(KATA,10,20),words:[W("タクシー","たくしー","타쿠시-","택시"),W("トイレ","といれ","토이레","화장실"),W("チケット","ちけっと","치켓토","티켓")]},
+  {id:"k3",icon:"ナ",title:"ナ행 · ハ행",chars:range(KATA,20,30),words:[W("ホテル","ほてる","호테루","호텔"),W("ナイフ","ないふ","나이후","나이프"),W("コーヒー","こーひー","코-히-","커피")]},
+  {id:"k4",icon:"マ",title:"マ행 · ヤ행",chars:range(KATA,30,38),words:[W("メニュー","めにゅー","메뉴-","메뉴"),W("ゴルフ","ごるふ","고루후","골프"),W("カメラ","かめら","카메라","카메라")]},
+  {id:"k5",icon:"ラ",title:"ラ행 · ワ · ン",chars:range(KATA,38,46),words:[W("レンタカー","れんたかー","렌타카-","렌터카"),W("ラーメン","らーめん","라-멘","라멘"),W("ワイン","わいん","와인","와인"),W("コンビニ","こんびに","콘비니","편의점")]}
+ ]},
+ {title:"3단원 · 간판 읽기",sub:"역·공항·식당에서 자주 보는 표지",lessons:[
+  {id:"s1",icon:"駅",title:"역 · 공항 표지",signs:[S("出口","でぐち","데구치","출구","green"),S("入口","いりぐち","이리구치","입구","green"),S("駅","えき","에키","역","blue"),S("改札","かいさつ","카이사츠","개찰구","blue"),S("切符","きっぷ","킷푸","표(승차권)","blue"),S("空港","くうこう","쿠-코-","공항","blue")]},
+  {id:"s2",icon:"禁",title:"가게 · 식당 표지",signs:[S("営業中","えいぎょうちゅう","에이교-츄-","영업 중","green"),S("準備中","じゅんびちゅう","쥰비츄-","준비 중(쉬는 시간)","red"),S("禁煙","きんえん","킨엔","금연","red"),S("押","おす","오스","미세요","blue"),S("引","ひく","히쿠","당기세요","blue"),S("お手洗い","おてあらい","오테아라이","화장실","green")]}
+ ]}
+];
+const ALL_LESSONS=UNITS.flatMap(u=>u.lessons);
+const ITEM={};
+ALL_LESSONS.forEach(l=>[...(l.chars||[]),...(l.words||[]),...(l.signs||[])].forEach(it=>ITEM[it.id]=it));
+
+/* ================= state ================= */
+const FAST=new URLSearchParams(location.search).has("fast");
+const GOAL=FAST?40:20*60;
+const KEY="nihongo-woodcutter-v1";
+let st=JSON.parse(localStorage.getItem(KEY)||"null")||{xp:0,streak:0,lastGoal:null,days:{},lessons:{},cards:{}};
+const save=()=>localStorage.setItem(KEY,JSON.stringify(st));
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const day=()=>st.days[today()]||(st.days[today()]={sec:0,done:false});
+function dayDiff(a,b){return Math.round((new Date(b)-new Date(a))/864e5)}
+function currentStreak(){ if(!st.lastGoal) return 0; return dayDiff(st.lastGoal,today())<=1?st.streak:0 }
+
+/* ================= helpers ================= */
+const $=s=>document.querySelector(s);
+const main=$("#main");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+
+/* sound effects */
+let actx;
+function beep(ok){try{actx=actx||new AudioContext();const o=actx.createOscillator(),g=actx.createGain();o.type="triangle";
+  const t=actx.currentTime;(ok?[660,880]:[240,180]).forEach((f,i)=>o.frequency.setValueAtTime(f,t+i*.09));
+  g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.3)}catch(e){}}
+
+/* TTS */
+let jaVoice=null;
+function pickVoice(){const v=speechSynthesis.getVoices();jaVoice=v.find(x=>/ja[-_]JP/i.test(x.lang)&&/google/i.test(x.name))||v.find(x=>/^ja/i.test(x.lang))||null}
+if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function say(text,rate=.8){ if(!("speechSynthesis" in window))return; speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang="ja-JP";u.rate=rate;if(jaVoice)u.voice=jaVoice;speechSynthesis.speak(u); touch() }
+
+/* speech recognition + scoring */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function listen(){return new Promise((res,rej)=>{
+  if(!SR)return rej("unsupported");
+  const r=new SR();r.lang="ja-JP";r.maxAlternatives=5;r.interimResults=false;let got=[];
+  r.onresult=e=>{for(const a of e.results[0])got.push(a.transcript)};
+  r.onerror=e=>rej(e.error);r.onend=()=>res(got);r.start();
+})}
+const toHira=s=>s.replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+const norm=s=>toHira(s).replace(/[\s、。・!！?？,.ー〜~]/g,"");
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=[...Array(n+1).keys()];
+  for(let i=1;i<=m;i++){let c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function scoreOf(heard,forms){let best=0;for(const h of heard)for(const f of forms){const a=norm(h),b=norm(f);if(!a||!b)continue;
+  const s=Math.max(0,1-lev(a,b)/Math.max(a.length,b.length));if(s>best)best=s}return Math.round(best*100)}
+function scoreClass(n){return n>=85?"hi":n>=60?"mid":"lo"}
+
+/* speak widget: returns html; wire with wireSpeak */
+function speakBlock(it,big=true){
+  const sub=it.kanji?`<div class="muted">${esc(it.kanji)}</div>`:"";
+  const main=it.sign?`<span class="sign ${it.color==="red"?"red":it.color==="blue"?"blue":""}" style="font-size:40px">${esc(it.jp)}</span>`:`<span class="w">${esc(it.jp)}</span>`;
+  return `<div class="speakline">${main}<span class="score" data-score>–</span></div>${sub}
+   <div class="hint" style="margin-top:6px"><b>${esc(it.ko)}</b> · ${esc(it.mean||it.ro||"")}</div>
+   <div class="row" style="margin-top:12px"><button class="pill" data-say>🔊 듣기</button><button class="pill" data-slow>🐢 천천히</button><button class="pill mic" data-mic>🎤 말하기</button></div>
+   <div class="heard" data-heard></div>`;
+}
+function wireSpeak(root,it,onScore){
+  root.querySelector("[data-say]").onclick=()=>say(it.read,.85);
+  root.querySelector("[data-slow]").onclick=()=>say(it.read,.5);
+  const mic=root.querySelector("[data-mic]"),sc=root.querySelector("[data-score]"),hd=root.querySelector("[data-heard]");
+  mic.onclick=async()=>{
+    if(!SR){hd.textContent="이 휴대폰 브라우저는 음성 인식을 지원하지 않아요 (Chrome 권장)";return}
+    speechSynthesis.cancel();mic.classList.add("rec");mic.textContent="● 듣는 중";hd.textContent="";touch();
+    try{const heard=await listen();const n=heard.length?scoreOf(heard,it.forms||[it.read]):0;
+      sc.textContent=n+"%";sc.className="score "+scoreClass(n);
+      hd.textContent=heard.length?"들린 말: "+heard[0]:"잘 안 들렸어요. 다시 말해볼까요?";
+      onScore&&onScore(n);
+    }catch(e){hd.textContent=e==="not-allowed"?"마이크 권한을 허용해 주세요":"다시 시도해 주세요 ("+e+")"}
+    mic.classList.remove("rec");mic.textContent="🎤 말하기";touch();
+  };
+}
+
+/* ================= practice timer ================= */
+let screen="home",lastTouch=0,celebrating=false;
+function touch(){lastTouch=Date.now()}
+document.addEventListener("pointerdown",touch,true);
+setInterval(()=>{
+  const active=(screen==="lesson"||screen==="cards")&&document.visibilityState==="visible"&&Date.now()-lastTouch<60000;
+  if(active){const d=day();d.sec=Math.min(d.sec+1,GOAL+600);save();
+    if(d.sec>=GOAL&&!d.done)goalReached()}
+  renderTimer();
+},1000);
+function renderTimer(){const s=day().sec;$("#dayBar").style.width=Math.min(100,s/GOAL*100)+"%";
+  $("#dayTime").textContent=fmt(Math.min(s,GOAL))+" / "+fmt(GOAL);updateNotch()}
+
+/* ================= scene ================= */
+const sceneEl=$("#scene");
+function progress(){return Math.min(1,day().sec/GOAL)}
+function updateNotch(){const p=day().done?1:progress();const d=Math.min(29,1+p*27);
+  $("#notch").setAttribute("points",`214,${206-p*4} ${214+d},214 214,${222+p*2}`)}
+function chop(){const arm=$("#hero .arm");arm.classList.remove("chop");void arm.getBBox();arm.classList.add("chop");
+  setTimeout(()=>{const t=$("#trunkShake");t.classList.remove("hit");void t.getBBox();t.classList.add("hit");
+    const g=$("#chips");for(let i=0;i<4;i++){const r=document.createElementNS("http://www.w3.org/2000/svg","rect");
+      r.setAttribute("x",214);r.setAttribute("y",212);r.setAttribute("width",4);r.setAttribute("height",3);r.setAttribute("fill","#e8c48a");
+      r.setAttribute("class","chip");r.style.setProperty("--dx",(-10-Math.random()*30)+"px");r.style.setProperty("--dy",(-6-Math.random()*22)+"px");
+      g.appendChild(r);setTimeout(()=>r.remove(),800)}},180)}
+function setWon(instant){sceneEl.classList.toggle("instant",!!instant);sceneEl.classList.add("win")}
+function goalReached(){const d=day();d.done=true;
+  const last=st.lastGoal;st.streak=(last&&dayDiff(last,today())===1)?st.streak+1:(last===today()?st.streak:1);st.lastGoal=today();st.xp+=50;save();
+  window.scrollTo({top:0,behavior:"smooth"});setWon(false);renderStats();
+  setTimeout(()=>showOverlay(`<div style="font-size:44px">🎉</div><h2>오늘 20분 달성!</h2><p>괴물을 물리치고 새들을 구했어요.<br>🔥 연속 ${st.streak}일 · +50 XP</p><button class="btn" id="ovOk">좋아요</button>`),4200)}
+function showOverlay(html){const o=$("#overlay");o.innerHTML=`<div class="card">${html}</div>`;o.classList.remove("hidden");
+  $("#ovOk").onclick=()=>o.classList.add("hidden")}
+
+/* ================= screens ================= */
+function renderStats(){$("#streak").textContent=currentStreak();$("#xp").textContent=st.xp}
+function setScreen(name){screen=name;$("#feedback").className="feedback";delete main.dataset.lock;sceneEl.setAttribute("preserveAspectRatio",name==="home"?"xMidYMax slice":"xMidYMid meet");$("#sceneWrap").className=name==="home"?"big":"small";$("#homeBtn").classList.toggle("hidden",name==="home");renderStats();window.scrollTo(0,0)}
+$("#homeBtn").onclick=()=>home();
+
+function lessonUnlocked(i){return i===0||!!st.lessons[ALL_LESSONS[i-1].id]}
+function home(){
+  setScreen("home");speechSynthesis&&speechSynthesis.cancel();
+  const nextIdx=ALL_LESSONS.findIndex(l=>!st.lessons[l.id]);
+  const due=dueCards().length;
+  let h=`<button class="btn orange" id="goNext">${nextIdx<0?"🎓 복습하기":"▶ 이어서 학습: "+esc(ALL_LESSONS[nextIdx].title)}</button>
+  <button class="btn ghost" id="goCards">🃏 단어 카드 복습 <span style="color:var(--acc)">${due}장</span></button>
+  <p class="muted" style="margin-top:10px">연습하는 동안만 시간이 올라가요. 1분 넘게 손을 놓으면 멈춰요.</p><div class="path">`;
+  let idx=0;
+  UNITS.forEach(u=>{h+=`<div class="unitTitle">${esc(u.title)}<small>${esc(u.sub)}</small></div>`;
+    u.lessons.forEach((l,k)=>{const i=idx++;const done=!!st.lessons[l.id],open=lessonUnlocked(i);
+      const off=[0,40,60,40,0,-40,-60,-40][k%8];
+      h+=`<div class="node ${done?"done":open?(i===nextIdx?"next":""):"locked"}" style="transform:translateX(${off}px)"><button data-l="${i}">${done?"✓":esc(l.icon)}</button><span>${esc(l.title)}</span></div>`})});
+  h+=`</div>`;main.innerHTML=h;
+  $("#goNext").onclick=()=>nextIdx<0?cards():startLesson(nextIdx);
+  $("#goCards").onclick=cards;
+  main.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{const i=+b.dataset.l;if(lessonUnlocked(i))startLesson(i);else{b.parentNode.classList.add("shake");setTimeout(()=>b.parentNode.classList.remove("shake"),400)}});
+}
+
+/* ---------- lesson ---------- */
+let L;
+function buildSteps(l){
+  const steps=[];
+  if(l.chars){
+    const pool=l.chars;
+    for(let i=0;i<pool.length;i+=3){const grp=pool.slice(i,i+3);
+      grp.forEach(c=>steps.push({t:"learn",it:c}));
+      shuffle(grp.flatMap(c=>[{t:"pickSound",it:c},{t:"pickChar",it:c}])).forEach(s=>steps.push(s));
+    }
+    shuffle(pool).slice(0,4).forEach(c=>steps.push({t:"pickSound",it:c}));
+    l.words.forEach(w=>steps.push({t:"speak",it:w}));
+  } else {
+    l.signs.forEach(s=>steps.push({t:"learnSign",it:s}));
+    shuffle(l.signs.flatMap(s=>[{t:"pickMeaning",it:s},{t:"pickReading",it:s}])).forEach(s=>steps.push(s));
+    l.signs.forEach(s=>steps.push({t:"speak",it:s}));
+  }
+  return steps;
+}
+function startLesson(i){const l=ALL_LESSONS[i];L={l,i,steps:buildSteps(l),pos:0,retry:new Set(),total:0};L.total=L.steps.length;setScreen("lesson");touch();step()}
+function lhead(){return `<div class="lhead"><button class="x" id="quit">✕</button><div class="bar"><i style="width:${L.pos/L.steps.length*100}%"></i></div></div>`}
+function poolFor(it){const same=Object.values(kana).filter(k=>k.script===it.script);const learned=ALL_LESSONS.slice(0,L.i+1).flatMap(l=>l.chars||[]).filter(k=>k.script===it.script);
+  return learned.length>=4?learned:same}
+function optionsFor(it,pool,key){const others=shuffle(pool.filter(p=>p[key]!==it[key])).slice(0,3);return shuffle([it,...others])}
+function step(){
+  if(L.pos>=L.steps.length)return finishLesson();
+  const s=L.steps[L.pos],it=s.it;let h=lhead();
+  if(s.t==="learn"){
+    h+=`<div class="prompt">새 글자</div><div class="card"><div class="bigchar">${esc(it.jp)}</div>
+     <div class="hint"><b>${esc(it.ko)}</b> &nbsp;(${esc(it.ro)})</div>
+     <div class="row" style="margin-top:12px"><button class="pill" id="sy">🔊 다시 듣기</button></div></div>
+     <button class="btn" id="nx">알겠어요</button>`;
+    main.innerHTML=h;say(it.read);$("#sy").onclick=()=>say(it.read);$("#nx").onclick=()=>{chop();next()};
+  } else if(s.t==="learnSign"){
+    h+=`<div class="prompt">이 간판을 익혀요</div><div class="card center" style="padding:24px 10px">
+     <span class="sign ${it.color==="red"?"red":it.color==="blue"?"blue":""}">${esc(it.jp)}</span>
+     <div class="hint" style="margin-top:16px"><b>${esc(it.mean)}</b></div><div class="hint">읽기: ${esc(it.read)} (${esc(it.ko)})</div>
+     <div class="row" style="margin-top:12px"><button class="pill" id="sy">🔊 듣기</button></div></div><button class="btn" id="nx">알겠어요</button>`;
+    main.innerHTML=h;say(it.read);$("#sy").onclick=()=>say(it.read);$("#nx").onclick=()=>{chop();next()};
+  } else if(s.t==="pickSound"){
+    const opts=optionsFor(it,poolFor(it),"ro");
+    h+=`<div class="prompt">이 글자는 어떻게 읽을까요?</div><div class="bigchar">${esc(it.jp)}</div><div class="choices">`+
+      opts.map((o,k)=>`<button class="choice" data-k="${k}">${esc(o.ko)}<small>${esc(o.ro)}</small></button>`).join("")+`</div>`;
+    main.innerHTML=h;wireChoices(opts,o=>o===it,()=>say(it.read));
+  } else if(s.t==="pickChar"){
+    const opts=optionsFor(it,poolFor(it),"ro");
+    h+=`<div class="prompt">들리는 글자를 고르세요</div><div class="row" style="margin:20px 0"><button class="pill mic" id="sy" style="font-size:22px;padding:14px 26px">🔊 듣기</button></div><div class="choices">`+
+      opts.map((o,k)=>`<button class="choice jp" data-k="${k}">${esc(o.jp)}</button>`).join("")+`</div>`;
+    main.innerHTML=h;say(it.read);$("#sy").onclick=()=>say(it.read);wireChoices(opts,o=>o===it);
+  } else if(s.t==="pickMeaning"){
+    const opts=shuffle([it,...shuffle(L.l.signs.filter(x=>x!==it)).slice(0,3)]);
+    h+=`<div class="prompt">이 간판의 뜻은?</div><div class="card center" style="padding:22px"><span class="sign ${it.color==="red"?"red":it.color==="blue"?"blue":""}">${esc(it.jp)}</span></div><div class="choices">`+
+      opts.map((o,k)=>`<button class="choice" style="font-size:17px" data-k="${k}">${esc(o.mean)}</button>`).join("")+`</div>`;
+    main.innerHTML=h;wireChoices(opts,o=>o===it,()=>say(it.read));
+  } else if(s.t==="pickReading"){
+    const opts=shuffle([it,...shuffle(L.l.signs.filter(x=>x!==it)).slice(0,3)]);
+    h+=`<div class="prompt">들리는 간판을 고르세요</div><div class="row" style="margin:20px 0"><button class="pill mic" id="sy" style="font-size:22px;padding:14px 26px">🔊 듣기</button></div><div class="choices">`+
+      opts.map((o,k)=>`<button class="choice" style="font-size:28px" data-k="${k}">${esc(o.jp)}</button>`).join("")+`</div>`;
+    main.innerHTML=h;say(it.read);$("#sy").onclick=()=>say(it.read);wireChoices(opts,o=>o===it);
+  } else if(s.t==="speak"){
+    h+=`<div class="prompt">듣고 따라 말해보세요</div><div class="card" id="sp">${speakBlock(it)}</div><button class="btn" id="nx">다음</button>`;
+    main.innerHTML=h;const sp=$("#sp");wireSpeak(sp,it,n=>{if(n>=60){chop();st.xp+=n>=85?3:1;save();renderStats()}});
+    say(it.read);$("#nx").onclick=()=>next();
+  }
+  $("#quit").onclick=()=>home();
+}
+function wireChoices(opts,isRight,after){
+  main.querySelectorAll(".choice").forEach(b=>b.onclick=()=>{
+    if(main.dataset.lock)return;main.dataset.lock=1;const o=opts[+b.dataset.k],ok=isRight(o);
+    const right=main.querySelectorAll(".choice")[opts.findIndex(isRight)];
+    b.classList.add(ok?"ok":"no");right.classList.add("ok");beep(ok);after&&after();
+    const it=L.steps[L.pos].it;
+    if(ok){chop();st.xp+=2;save();renderStats()}else{L.steps.push({...L.steps[L.pos]});b.classList.add("shake")}
+    feedback(ok,ok?"정답! 🪓":`정답: ${it.jp} = ${it.ko||it.mean}`);
+  });
+}
+function feedback(ok,msg){const f=$("#feedback");f.className="feedback show "+(ok?"good":"bad");
+  f.innerHTML=`${esc(msg)}<button class="btn ${ok?"":"orange"}" id="fbNext">계속</button>`;
+  $("#fbNext").onclick=()=>{f.className="feedback";delete main.dataset.lock;next()}}
+function next(){L.pos++;step()}
+function finishLesson(){
+  const l=L.l;st.lessons[l.id]={done:true};st.xp+=10;
+  [...(l.chars||[]),...(l.words||[]),...(l.signs||[])].forEach(it=>{if(!st.cards[it.id])st.cards[it.id]={box:0,due:0}});save();renderStats();
+  main.innerHTML=`<div class="card center" style="margin-top:10px"><div style="font-size:50px">🏅</div><h2 style="margin:4px 0">${esc(l.title)} 완료!</h2>
+   <p class="muted">+10 XP · 배운 글자와 단어가 카드에 들어갔어요</p></div>
+   <button class="btn orange" id="nx">다음 레슨</button><button class="btn ghost" id="hm">홈으로</button>`;
+  $("#nx").onclick=()=>{const n=ALL_LESSONS.findIndex(x=>!st.lessons[x.id]);n<0?cards():startLesson(n)};$("#hm").onclick=home;
+}
+
+/* ---------- cards (spaced repetition) ---------- */
+const GAP=[0,1,2,4,8,16,32];
+function dueCards(){const now=Date.now();return Object.entries(st.cards).filter(([id,c])=>ITEM[id]&&c.due<=now).map(([id])=>id)}
+let C;
+function cards(){setScreen("cards");touch();let ids=shuffle(dueCards());
+  if(!ids.length){const all=Object.keys(st.cards);
+    if(!all.length){main.innerHTML=`<div class="card center"><p>아직 카드가 없어요.<br>레슨을 하나 끝내면 카드가 생겨요.</p></div><button class="btn" id="hm">홈으로</button>`;$("#hm").onclick=home;return}
+    ids=shuffle(all).slice(0,15)}
+  C={ids:ids.slice(0,20),pos:0};card()}
+function card(){
+  if(C.pos>=C.ids.length){main.innerHTML=`<div class="card center"><div style="font-size:44px">🃏</div><h3>복습 끝!</h3><p class="muted">더 하면 나무를 더 벨 수 있어요</p></div><button class="btn orange" id="more">한 번 더</button><button class="btn ghost" id="hm">홈으로</button>`;$("#more").onclick=cards;$("#hm").onclick=home;return}
+  const id=C.ids[C.pos],it=ITEM[id];
+  main.innerHTML=`<div class="lhead"><button class="x" id="quit">✕</button><div class="bar"><i style="width:${C.pos/C.ids.length*100}%"></i></div><span class="muted">${C.pos+1}/${C.ids.length}</span></div>
+   <div class="card flip center" id="fc">${it.sign?`<div><span class="sign ${it.color==="red"?"red":it.color==="blue"?"blue":""}">${esc(it.jp)}</span></div>`:`<div class="bigchar">${esc(it.jp)}</div>`}
+   <p class="muted">읽는 법과 뜻을 떠올려 보세요</p></div><button class="btn" id="flip">정답 보기</button>`;
+  $("#quit").onclick=home;
+  $("#flip").onclick=()=>{
+    $("#fc").innerHTML=speakBlock({...it,forms:it.forms||[it.jp,it.read]});wireSpeak($("#fc"),{...it,forms:it.forms||[it.jp,it.read]},n=>{if(n>=60)chop()});say(it.read);
+    $("#flip").outerHTML=`<div class="choices" style="margin-top:10px"><button class="btn ghost" id="again">😵 몰랐어요</button><button class="btn" id="know">😎 알았어요</button></div>`;
+    $("#again").onclick=()=>grade(false);$("#know").onclick=()=>grade(true);
+  };
+}
+function grade(ok){const id=C.ids[C.pos],c=st.cards[id];
+  c.box=ok?Math.min(c.box+1,GAP.length-1):0;c.due=Date.now()+(ok?GAP[c.box]*864e5:0);
+  if(ok){chop();st.xp+=1}else C.ids.push(id);save();renderStats();C.pos++;card()}
+
+/* ================= boot ================= */
+const DEMO=new URLSearchParams(location.search).get("demo");
+if(DEMO==="half"){day().sec=GOAL*0.6}
+if(DEMO==="win"){setWon(true)}
+if(day().done)setWon(true);
+renderTimer();home();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
